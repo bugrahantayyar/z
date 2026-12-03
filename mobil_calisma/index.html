@@ -1,0 +1,1134 @@
+<!DOCTYPE html>
+<html lang="tr" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="theme-color" content="#0f172a" />
+  <title>Ağlar İnteraktif Çalışma &amp; Selective Repeat</title>
+  <style>
+    :root, [data-theme="dark"] {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --card-alt: #0b1120;
+      --border: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --primary: #3b82f6;
+      --primary-fg: #ffffff;
+      --secondary: #273549;
+      --success: #22c55e;
+      --warning: #f59e0b;
+      --error: #ef4444;
+    }
+    [data-theme="light"] {
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --card-alt: #f8fafc;
+      --border: #cbd5e1;
+      --text: #0f172a;
+      --muted: #475569;
+      --primary: #2563eb;
+      --primary-fg: #ffffff;
+      --secondary: #e2e8f0;
+      --success: #16a34a;
+      --warning: #d97706;
+      --error: #dc2626;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      padding: 12px;
+      padding-bottom: 40px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+      font-size: 14px;
+    }
+    .container { max-width: 960px; margin: 0 auto; display: flex; flex-direction: column; gap: 12px; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px;
+    }
+    .subcard {
+      background: var(--card-alt);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 11px;
+    }
+    .tip-box {
+      background: var(--secondary);
+      border-radius: 10px;
+      padding: 11px 12px;
+      font-size: 13px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .header-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+    h1 { font-size: 17px; margin: 0; font-weight: 700; }
+    h2 { font-size: 16px; margin: 0; font-weight: 700; }
+    h3 { font-size: 15px; margin: 0; font-weight: 700; }
+    .muted { color: var(--muted); font-size: 12.5px; margin-top: 2px; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+    code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      background: rgba(148, 163, 184, 0.16);
+      padding: 1px 5px;
+      border-radius: 5px;
+      font-size: 0.92em;
+    }
+    /* Swipeable mobile tabs */
+    .tabs-bar {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 4px;
+      scrollbar-width: none;
+    }
+    .tabs-bar::-webkit-scrollbar { display: none; }
+    .tab-btn {
+      flex: 0 0 auto;
+      background: var(--card);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      padding: 9px 13px;
+      font-size: 13px;
+      cursor: pointer;
+      text-align: left;
+      min-height: 46px;
+      transition: 0.15s;
+    }
+    .tab-btn.active {
+      background: var(--primary);
+      color: var(--primary-fg);
+      border-color: var(--primary);
+      font-weight: 600;
+    }
+    .btn {
+      border: 1px solid var(--border);
+      background: var(--secondary);
+      color: var(--text);
+      padding: 10px 14px;
+      border-radius: 10px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      min-height: 42px;
+    }
+    .btn-primary {
+      background: var(--primary);
+      color: var(--primary-fg);
+      border-color: var(--primary);
+    }
+    .btn-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+    /* 16px prevents iOS Safari auto-zoom on focus */
+    input[type="text"], select {
+      width: 100%;
+      padding: 10px 12px;
+      font-size: 16px;
+      border-radius: 10px;
+      border: 1.5px solid var(--border);
+      background: var(--card-alt);
+      color: var(--text);
+      min-height: 42px;
+    }
+    input[type="text"]:focus, select:focus {
+      outline: none;
+      border-color: var(--primary);
+    }
+    label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 5px; }
+    .grid-2 { display: grid; grid-template-columns: 1fr; gap: 10px; }
+    .grid-3 { display: grid; grid-template-columns: 1fr; gap: 10px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+    @media (min-width: 640px) {
+      body { padding: 20px; }
+      .grid-2 { grid-template-columns: repeat(2, 1fr); }
+      .grid-3 { grid-template-columns: repeat(3, 1fr); }
+      .grid-4 { grid-template-columns: repeat(4, 1fr); }
+    }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { padding: 8px 9px; border-bottom: 1px solid var(--border); text-align: left; }
+    th { color: var(--muted); font-weight: 600; }
+    .table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 10px;
+      border-radius: 9px;
+      background: var(--secondary);
+      font-size: 12.5px;
+      font-weight: 600;
+    }
+    .feedback {
+      margin-top: 12px;
+      border: 2px solid var(--warning);
+      border-radius: 12px;
+      padding: 13px;
+      background: var(--card-alt);
+      font-size: 13.5px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+    .feedback.ok { border-color: var(--success); }
+    pre {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 10px;
+      overflow-x: auto;
+      font-size: 12.5px;
+      margin: 4px 0;
+    }
+    .pill-toggle {
+      padding: 8px 12px;
+      border-radius: 9px;
+      border: 1.5px solid var(--border);
+      background: var(--card-alt);
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .pill-toggle.dropped { border-color: var(--error); color: var(--error); }
+    .stack { display: flex; flex-direction: column; gap: 12px; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- Top Header -->
+    <div class="card">
+      <div class="header-row">
+        <div>
+          <h1>📚 Kurose &amp; Ross Mobil Atölye</h1>
+          <div class="muted">Ch 4 (2,3,4) • Ch 5 (1,2) • Ch 6 (2,3,4) • Selective Repeat &amp; TCP</div>
+        </div>
+        <div style="display:flex; gap:8px; align-items:center;">
+          <span id="score-badge" class="badge mono">0 / 9</span>
+          <button onclick="toggleTheme()" class="btn" id="theme-btn" style="padding:8px 11px;">☀️ / 🌙</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Horizontal Swipeable Module Bar -->
+    <div id="nav-tabs" class="tabs-bar"></div>
+
+    <!-- Main Content -->
+    <div id="workspace" class="stack"></div>
+  </div>
+
+  <script>
+    const MODULES = [
+      { id: 'sched', badge: 'Ch 4.2', title: 'Scheduling' },
+      { id: 'subnet', badge: 'Ch 4.3', title: 'Subnetting' },
+      { id: 'nat', badge: 'Ch 4.4', title: 'NAT' },
+      { id: 'dij', badge: 'Ch 5.1', title: 'Dijkstra' },
+      { id: 'dij_adv', badge: 'Ch 5.2', title: 'Dijkstra Adv' },
+      { id: 'crc', badge: 'Ch 6.2', title: 'CRC (XOR)' },
+      { id: 'aloha', badge: 'Ch 6.3', title: 'Aloha' },
+      { id: 'coll', badge: 'Ch 6.4', title: 'Collisions' },
+      { id: 'sr', badge: 'SINAV', title: 'Selective Repeat' }
+    ];
+
+    let activeModule = 'sched';
+    const savedDone = JSON.parse(localStorage.getItem('kr_done_v1') || '[]');
+    const completedModules = new Set(savedDone);
+    let state = {};
+
+    const savedTheme = localStorage.getItem('kr_theme') || 'dark';
+    document.documentElement.setAttribute('data-theme', savedTheme);
+
+    function toggleTheme() {
+      const cur = document.documentElement.getAttribute('data-theme');
+      const next = cur === 'dark' ? 'light' : 'dark';
+      document.documentElement.setAttribute('data-theme', next);
+      localStorage.setItem('kr_theme', next);
+    }
+
+    function markCompleted(id) {
+      completedModules.add(id);
+      localStorage.setItem('kr_done_v1', JSON.stringify(Array.from(completedModules)));
+      updateBadge();
+      renderTabs();
+    }
+
+    function updateBadge() {
+      document.getElementById('score-badge').textContent = `✓ ${completedModules.size} / 9`;
+    }
+
+    function renderTabs() {
+      const bar = document.getElementById('nav-tabs');
+      bar.innerHTML = MODULES.map((m, idx) => {
+        const isActive = m.id === activeModule;
+        const isDone = completedModules.has(m.id);
+        return `
+          <button id="tab-${m.id}" onclick="switchModule('${m.id}')" class="tab-btn ${isActive ? 'active' : ''}">
+            <div class="mono" style="font-size:11px; opacity:0.82;">[${idx + 1}] ${m.badge} ${isDone ? '✓' : ''}</div>
+            <div style="margin-top:2px;">${m.title}</div>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function switchModule(id) {
+      activeModule = id;
+      renderTabs();
+      const btn = document.getElementById(`tab-${id}`);
+      if (btn) btn.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+      initModule(id);
+    }
+
+    function randInt(min, max) { return Math.floor(Math.random() * (max - min + 1)) + min; }
+    function pick(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
+
+    function feedbackBox(ok, title, htmlBody) {
+      return `
+        <div class="feedback ${ok ? 'ok' : ''}">
+          <div style="font-weight:700;">${ok ? '✅ Harika! Tüm cevaplar doğru.' : '💡 Çözüm ve Adım Adım Sebebi'} — <span style="font-weight:500; color:var(--muted);">${title}</span></div>
+          <div class="stack" style="gap:6px;">${htmlBody}</div>
+        </div>
+      `;
+    }
+
+    function initModule(id) {
+      if (id === 'sched') initSched();
+      else if (id === 'subnet') initSubnet();
+      else if (id === 'nat') initNat();
+      else if (id === 'dij') initDij();
+      else if (id === 'dij_adv') initDijAdv();
+      else if (id === 'crc') initCrc();
+      else if (id === 'aloha') initAloha();
+      else if (id === 'coll') initColl();
+      else if (id === 'sr') initSr();
+    }
+
+    /* 1. PACKET SCHEDULING */
+    function initSched(keepDiscipline) {
+      const disc = keepDiscipline ? state.sched.disc : 'Priority';
+      const arrivals = [
+        +(randInt(1, 3) / 10).toFixed(1),
+        +(randInt(4, 6) / 10).toFixed(1),
+        +(randInt(7, 9) / 10).toFixed(1),
+        +(1 + randInt(2, 5) / 10).toFixed(1),
+        +(1 + randInt(6, 9) / 10).toFixed(1),
+        +(2 + randInt(2, 7) / 10).toFixed(1),
+        +(7 + randInt(2, 6) / 10).toFixed(1)
+      ];
+      const classes = [pick([2, 3]), pick([1, 2, 3]), 1, pick([2, 3]), 1, pick([2, 3]), pick([1, 2])];
+      const pkts = arrivals.map((t, i) => ({ id: i + 1, arr: t, cls: classes[i] }));
+      state.sched = { disc, pkts };
+      renderSched();
+    }
+
+    function solveSched(pkts, disc) {
+      const ans = [], logs = [];
+      let sent = new Set(), rrNext = 1;
+      let finishTag = { 1: 0, 2: 0, 3: 0 };
+      const weights = { 1: 0.5, 2: 0.3, 3: 0.2 };
+      const pktFinish = {};
+      for (const p of pkts) {
+        const f = Math.max(finishTag[p.cls], p.arr) + (1 / weights[p.cls]);
+        finishTag[p.cls] = f;
+        pktFinish[p.id] = +f.toFixed(2);
+      }
+      for (let t = 1; t <= 8; t++) {
+        const queued = pkts.filter(p => p.arr <= t && !sent.has(p.id));
+        if (queued.length === 0) {
+          ans.push('n/a');
+          logs.push(`<b>t=${t}:</b> Kuyrukta bekleyen paket yok (sonraki paket t=${pkts[pkts.length - 1].arr}'te gelecek) → <code>n/a</code>.`);
+          continue;
+        }
+        let chosen = null, reason = '';
+        if (disc === 'FIFO') {
+          queued.sort((a, b) => a.arr - b.arr);
+          chosen = queued[0];
+          reason = `Bekleyenler: [${queued.map(p => `#${p.id}`).join(', ')}]. İlk gelen <b>Paket ${chosen.id}</b> çıkar.`;
+        } else if (disc === 'Priority') {
+          queued.sort((a, b) => a.cls !== b.cls ? a.cls - b.cls : a.arr - b.arr);
+          chosen = queued[0];
+          reason = `Bekleyenler: [${queued.map(p => `#${p.id}(C${p.cls})`).join(', ')}]. En yüksek öncelik (C1>C2>C3) → <b>Paket ${chosen.id}</b>.`;
+        } else if (disc === 'RoundRobin') {
+          const startTurn = rrNext;
+          for (let offset = 0; offset < 3; offset++) {
+            const c = ((rrNext - 1 + offset) % 3) + 1;
+            const inCls = queued.filter(p => p.cls === c).sort((a, b) => a.arr - b.arr);
+            if (inCls.length > 0) {
+              chosen = inCls[0];
+              rrNext = (c % 3) + 1;
+              reason = `Sıra C${startTurn}'deydi. ${c !== startTurn ? `C${startTurn} boş olduğu için atlandı, ` : ''}C${c}'den <b>Paket ${chosen.id}</b> çıktı (sonraki sıra C${rrNext}).`;
+              break;
+            }
+          }
+        } else {
+          queued.sort((a, b) => pktFinish[a.id] !== pktFinish[b.id] ? pktFinish[a.id] - pktFinish[b.id] : a.cls - b.cls);
+          chosen = queued[0];
+          reason = `WFQ sanal bitiş etiketleri içinde en küçük (F=${pktFinish[chosen.id]}) olan <b>Paket ${chosen.id}</b> seçildi.`;
+        }
+        sent.add(chosen.id);
+        ans.push(String(chosen.id));
+        logs.push(`<b>t=${t} → Paket ${chosen.id}:</b> ${reason}`);
+      }
+      return { ans, logs };
+    }
+
+    function renderSched() {
+      const { disc, pkts } = state.sched;
+      document.getElementById('workspace').innerHTML = `
+        <div class="card stack">
+          <div class="header-row">
+            <div>
+              <h2>[1/9] Ch 4.2: Packet Scheduling</h2>
+              <div class="muted">t = 1..8 anlarında çıkan paket numarasını (kuyruk boşsa <code>n/a</code>) yaz.</div>
+            </div>
+            <button onclick="initSched(true)" class="btn">Yeni Soru</button>
+          </div>
+
+          <div>
+            <label>Çalışma Disiplini Seç:</label>
+            <select onchange="state.sched.disc=this.value; renderSched();">
+              <option value="Priority" ${disc === 'Priority' ? 'selected' : ''}>Priority (Class 1 &gt; 2 &gt; 3)</option>
+              <option value="FIFO" ${disc === 'FIFO' ? 'selected' : ''}>FIFO (İlk Gelen İlk Çıkar)</option>
+              <option value="RoundRobin" ${disc === 'RoundRobin' ? 'selected' : ''}>Round Robin (C1 → C2 → C3)</option>
+              <option value="WFQ" ${disc === 'WFQ' ? 'selected' : ''}>WFQ (0.5, 0.3, 0.2)</option>
+            </select>
+          </div>
+
+          <div class="tip-box">
+            <b>📌 İpucu:</b> Ara zamanda (örn. <code>t=1.4</code>) gelen paket ancak <b>sonraki tam sayı slotta</b> (<code>t=2</code>) kuyruktan seçilebilir!
+          </div>
+
+          <div class="table-wrap subcard" style="padding:6px;">
+            <table>
+              <thead><tr><th>Paket</th><th>Varış (t)</th><th>Sınıf</th><th>Hazır Slot</th></tr></thead>
+              <tbody>
+                ${pkts.map(p => `<tr class="mono"><td><b>#${p.id}</b></td><td>${p.arr}</td><td>Class ${p.cls}</td><td>t = ${Math.ceil(p.arr)}</td></tr>`).join('')}
+              </tbody>
+            </table>
+          </div>
+
+          <div class="grid-4">
+            ${[1,2,3,4,5,6,7,8].map(t => `
+              <div>
+                <label class="mono">t = ${t}</label>
+                <input id="sched-in-${t}" type="text" placeholder="# / n/a" class="mono" autocapitalize="none" />
+              </div>
+            `).join('')}
+          </div>
+
+          <div class="btn-row">
+            <button onclick="checkSched(false)" class="btn btn-primary">Kontrol Et</button>
+            <button onclick="checkSched(true)" class="btn">Çözümü Göster</button>
+          </div>
+          <div id="sched-feedback"></div>
+        </div>
+      `;
+    }
+
+    function checkSched(fill) {
+      const { ans, logs } = solveSched(state.sched.pkts, state.sched.disc);
+      let allOk = true;
+      for (let t = 1; t <= 8; t++) {
+        const el = document.getElementById(`sched-in-${t}`);
+        if (fill) el.value = ans[t - 1];
+        const ok = el.value.trim().toLowerCase() === ans[t - 1];
+        el.style.borderColor = ok ? 'var(--success)' : 'var(--error)';
+        if (!ok) allOk = false;
+      }
+      if (allOk && !fill) markCompleted('sched');
+      document.getElementById('sched-feedback').innerHTML = feedbackBox(
+        allOk && !fill,
+        `Dizi: ${ans.join(', ')}`,
+        logs.map(l => `<div>• ${l}</div>`).join('')
+      );
+    }
+
+    /* 2. SUBNET ADDRESSING */
+    function initSubnet() {
+      const bases = [
+        { ip: `10.${randInt(10, 99)}.${randInt(1, 200)}`, priv: 'private' },
+        { ip: `192.168.${randInt(1, 200)}`, priv: 'private' },
+        { ip: `172.${randInt(16, 31)}.${randInt(1, 150)}`, priv: 'private' },
+        { ip: `128.119.${randInt(10, 200)}`, priv: 'public' }
+      ];
+      const base = pick(bases);
+      const combos = [
+        { hA: randInt(70, 123), hB: randInt(18, 58) },
+        { hA: randInt(35, 60), hB: randInt(10, 28) },
+        { hA: randInt(18, 29), hB: randInt(68, 120) }
+      ];
+      state.subnet = { base, ...pick(combos) };
+      renderSubnet();
+    }
+
+    function solveSubnet({ base, hA, hB }) {
+      const kA = Math.ceil(Math.log2(hA + 2)), kB = Math.ceil(Math.log2(hB + 2));
+      const sizeA = 1 << kA, sizeB = 1 << kB;
+      const prefA = 32 - kA, prefB = 32 - kB;
+      const startA = sizeA >= sizeB ? 0 : sizeB;
+      const startB = sizeA >= sizeB ? sizeA : 0;
+      const bcastA = startA + sizeA - 1, bcastB = startB + sizeB - 1;
+      return {
+        kA, kB, sizeA, sizeB, prefA, prefB, bcastA, bcastB,
+        q1: base.priv, q2: '254',
+        q3: `${base.ip}.${startA}/${prefA}`, q4: `${base.ip}.${bcastA}`, q5: `${base.ip}.${startA + 1}`, q6: `${base.ip}.${bcastA - 1}`,
+        q7: `${base.ip}.${startB}/${prefB}`, q8: `${base.ip}.${bcastB}`, q9: `${base.ip}.${startB + 1}`, q10: `${base.ip}.${bcastB - 1}`
+      };
+    }
+
+    function renderSubnet() {
+      const { base, hA, hB } = state.subnet;
+      const qs = [
+        ['q1', '1. Public mi private mı?', 'private / public'],
+        ['q2', '2. /24 içinde maks. host sayısı?', '254'],
+        ['q3', '3. Subnet A adresi (CIDR)?', `${base.ip}.x/y`],
+        ['q4', '4. Subnet A broadcast IP?', `${base.ip}.x`],
+        ['q5', '5. Subnet A ilk (starting) IP?', `${base.ip}.x`],
+        ['q6', '6. Subnet A son (ending) IP?', `${base.ip}.x`],
+        ['q7', '7. Subnet B adresi (CIDR)?', `${base.ip}.x/y`],
+        ['q8', '8. Subnet B broadcast IP?', `${base.ip}.x`],
+        ['q9', '9. Subnet B ilk (starting) IP?', `${base.ip}.x`],
+        ['q10', '10. Subnet B son (ending) IP?', `${base.ip}.x`]
+      ];
+      document.getElementById('workspace').innerHTML = `
+        <div class="card stack">
+          <div class="header-row">
+            <div>
+              <h2>[2/9] Ch 4.3: Subnet Addressing</h2>
+              <div class="muted">En az adres harca ve boş alanı tek parça bırak.</div>
+            </div>
+            <button onclick="initSubnet()" class="btn">Yeni Soru</button>
+          </div>
+          <div class="grid-3">
+            <div class="subcard"><div class="muted">Ana Blok</div><div class="mono" style="font-size:16px;font-weight:700;">${base.ip}.0/24</div></div>
+            <div class="subcard"><div class="muted">Subnet A</div><div class="mono" style="font-size:16px;font-weight:700;">${hA} Host</div></div>
+            <div class="subcard"><div class="muted">Subnet B</div><div class="mono" style="font-size:16px;font-weight:700;">${hB} Host</div></div>
+          </div>
+          <div class="tip-box">
+            <b>📌 Kural:</b> <code>2^k ≥ Host + 2</code> → Maske <code>/(32-k)</code>. Büyük bloğu <code>.0</code>'dan başlat, küçüğü hemen peşine koy!
+          </div>
+          <div class="grid-2">
+            ${qs.map(([k, lbl, ph]) => `
+              <div><label>${lbl}</label><input id="sub-${k}" type="text" placeholder="${ph}" class="mono" autocapitalize="none" /></div>
+            `).join('')}
+          </div>
+          <div class="btn-row">
+            <button onclick="checkSubnet(false)" class="btn btn-primary">Kontrol Et</button>
+            <button onclick="checkSubnet(true)" class="btn">Çözümü Göster</button>
+          </div>
+          <div id="subnet-feedback"></div>
+        </div>
+      `;
+    }
+
+    function checkSubnet(fill) {
+      const s = solveSubnet(state.subnet);
+      const { hA, hB } = state.subnet;
+      let allOk = true;
+      for (let i = 1; i <= 10; i++) {
+        const el = document.getElementById(`sub-q${i}`);
+        if (fill) el.value = s[`q${i}`];
+        const ok = el.value.trim().toLowerCase() === s[`q${i}`].toLowerCase();
+        el.style.borderColor = ok ? 'var(--success)' : 'var(--error)';
+        if (!ok) allOk = false;
+      }
+      if (allOk && !fill) markCompleted('subnet');
+      document.getElementById('subnet-feedback').innerHTML = feedbackBox(
+        allOk && !fill,
+        'VLSM Adım Adım Açıklama',
+        `<div>• <b>Subnet A (${hA} host):</b> <code>${hA}+2=${hA+2} ≤ ${s.sizeA} (2^${s.kA})</code> → <code>/${s.prefA}</code>. Ağ: <code>${s.q3}</code>, Broadcast: <code>${s.q4}</code>.</div>
+         <div>• <b>Subnet B (${hB} host):</b> <code>${hB}+2=${hB+2} ≤ ${s.sizeB} (2^${s.kB})</code> → <code>/${s.prefB}</code>. Ağ: <code>${s.q7}</code>, Broadcast: <code>${s.q8}</code>.</div>`
+      );
+    }
+
+    /* 3. NAT */
+    function initNat() {
+      const p = pick(['10.0.1', '192.168.1']);
+      state.nat = {
+        hostIp: `${p}.${randInt(10, 22)}`,
+        lanRouterIp: `${p}.${randInt(25, 250)}`,
+        wanRouterIp: `135.122.${randInt(100, 230)}.${randInt(10, 240)}`,
+        serverIp: `128.119.${randInt(20, 200)}.${randInt(10, 240)}`,
+        srcPort: randInt(3200, 4800)
+      };
+      renderNat();
+    }
+
+    function renderNat() {
+      const n = state.nat;
+      const qs = [
+        [1, '1. [Step 1: Host→Router] Source IP?', n.hostIp],
+        [2, '2. [Step 1: Host→Router] Dest IP?', n.serverIp],
+        [3, '3. [Step 2: Router→İnternet] Source IP?', n.wanRouterIp],
+        [4, '4. [Step 2: Router→İnternet] Dest IP?', n.serverIp],
+        [5, '5. [Step 2] Source port değişir mi? (Yes/No)', 'yes'],
+        [6, '6. [Step 3: Sunucu→Router] Source IP?', n.serverIp],
+        [7, '7. [Step 3: Sunucu→Router] Dest IP?', n.wanRouterIp],
+        [8, '8. [Step 4: Router→Host] Source IP?', n.serverIp],
+        [9, '9. [Step 4: Router→Host] Dest IP?', n.hostIp]
+      ];
+      state.nat.qs = qs;
+      document.getElementById('workspace').innerHTML = `
+        <div class="card stack">
+          <div class="header-row">
+            <div><h2>[3/9] Ch 4.4: NAT</h2><div class="muted">Gidiş (Step 1→2) ve dönüş (Step 3→4) IP adresleri.</div></div>
+            <button onclick="initNat()" class="btn">Yeni Soru</button>
+          </div>
+          <div class="grid-3">
+            <div class="subcard"><b>🏠 Host (LAN)</b><div class="mono">${n.hostIp}:${n.srcPort}</div></div>
+            <div class="subcard" style="border-color:var(--primary)"><b>🔀 NAT Router</b><div class="mono">LAN: ${n.lanRouterIp}<br><b>WAN: ${n.wanRouterIp}</b></div></div>
+            <div class="subcard"><b>🌐 Web Sunucu</b><div class="mono">${n.serverIp}:80</div></div>
+          </div>
+          <div class="tip-box">⚠️ <b>Tuzak:</b> Router'ın LAN IP'si (<code>${n.lanRouterIp}</code>) hiçbir adımda IP başlığına yazılmaz! Hep WAN IP (<code>${n.wanRouterIp}</code>) kullanılır.</div>
+          <div class="grid-2">
+            ${qs.map(([id, lbl]) => `<div><label>${lbl}</label><input id="nat-q-${id}" type="text" class="mono" autocapitalize="none" /></div>`).join('')}
+          </div>
+          <div class="btn-row">
+            <button onclick="checkNat(false)" class="btn btn-primary">Kontrol Et</button>
+            <button onclick="checkNat(true)" class="btn">Çözümü Göster</button>
+          </div>
+          <div id="nat-feedback"></div>
+        </div>
+      `;
+    }
+
+    function checkNat(fill) {
+      const n = state.nat;
+      let allOk = true;
+      for (const [id, , ans] of n.qs) {
+        const el = document.getElementById(`nat-q-${id}`);
+        if (fill) el.value = id === 5 ? 'Yes' : ans;
+        const v = el.value.trim().toLowerCase();
+        const ok = id === 5 ? (v === 'yes' || v === 'evet') : v === ans.toLowerCase();
+        el.style.borderColor = ok ? 'var(--success)' : 'var(--error)';
+        if (!ok) allOk = false;
+      }
+      if (allOk && !fill) markCompleted('nat');
+      document.getElementById('nat-feedback').innerHTML = feedbackBox(
+        allOk && !fill,
+        'NAT Özeti',
+        `<div>• Step 1: <code>${n.hostIp} → ${n.serverIp}</code> | Step 2: <code>${n.wanRouterIp} → ${n.serverIp}</code> (Port değişir: Yes)</div>
+         <div>• Step 3: <code>${n.serverIp} → ${n.wanRouterIp}</code> | Step 4: <code>${n.serverIp} → ${n.hostIp}</code></div>`
+      );
+    }
+
+    /* 4 & 5. DIJKSTRA */
+    const GRAPH_NODES = ['u', 'v', 'w', 'x', 'y', 'z'];
+    const GRAPH_POS = { u:{x:55,y:105}, v:{x:175,y:38}, x:{x:175,y:172}, w:{x:315,y:38}, y:{x:315,y:172}, z:{x:435,y:105} };
+    const GRAPH_EDGES = [['u','v'],['u','x'],['u','w'],['v','x'],['v','w'],['x','w'],['x','y'],['w','y'],['w','z'],['y','z']];
+
+    function getEdgeCost(w, a, b) { return w[`${a}-${b}`] ?? w[`${b}-${a}`] ?? Infinity; }
+
+    function runDijkstra(weights, src) {
+      const dist = {}, prev = {}, visited = new Set(), steps = [];
+      let hasTie = false;
+      GRAPH_NODES.forEach(n => { dist[n] = Infinity; prev[n] = 'n/a'; });
+      dist[src] = 0;
+      while (visited.size < GRAPH_NODES.length) {
+        let best = null;
+        for (const n of GRAPH_NODES) if (!visited.has(n) && (best === null || dist[n] < dist[best])) best = n;
+        visited.add(best);
+        for (const nb of GRAPH_NODES) {
+          if (visited.has(nb)) continue;
+          const c = getEdgeCost(weights, best, nb);
+          if (c < Infinity) {
+            if (dist[best] + c === dist[nb]) hasTie = true;
+            if (dist[best] + c < dist[nb]) { dist[nb] = dist[best] + c; prev[nb] = best; }
+          }
+        }
+        steps.push({ nPrime: Array.from(visited).join('').toUpperCase(), snap: { ...dist }, prevSnap: { ...prev } });
+      }
+      return { dist, prev, steps, hasTie };
+    }
+
+    function genGraph() {
+      for (let i = 0; i < 200; i++) {
+        const weights = {};
+        GRAPH_EDGES.forEach(([a, b]) => weights[`${a}-${b}`] = randInt(1, 9));
+        const res = runDijkstra(weights, 'u');
+        if (!res.hasTie) return { weights, ...res };
+      }
+      const fb = {'u-v':2,'u-x':1,'u-w':5,'v-x':2,'v-w':3,'x-w':3,'x-y':1,'w-y':1,'w-z':5,'y-z':2};
+      return { weights: fb, ...runDijkstra(fb, 'u') };
+    }
+
+    function renderGraphSvg(weights, hiddenMap = {}) {
+      const lines = GRAPH_EDGES.map(([a, b]) => {
+        const key = `${a}-${b}`, p1 = GRAPH_POS[a], p2 = GRAPH_POS[b];
+        const mx = (p1.x + p2.x)/2 + (a==='u'&&b==='w'?-16:0);
+        const my = (p1.y + p2.y)/2 + (a==='u'&&b==='w'?-14:0);
+        const h = hiddenMap[key];
+        return `
+          <line x1="${p1.x}" y1="${p1.y}" x2="${p2.x}" y2="${p2.y}" stroke="${h?'var(--warning)':'var(--muted)'}" stroke-width="${h?3:1.8}" ${h?'stroke-dasharray="5,4"':''}/>
+          <rect x="${mx-12}" y="${my-9}" width="24" height="18" rx="4" fill="var(--card)" stroke="${h?'var(--warning)':'var(--border)'}"/>
+          <text x="${mx}" y="${my+4}" text-anchor="middle" font-size="12" font-weight="bold" fill="${h?'var(--warning)':'var(--text)'}">${h || weights[key]}</text>
+        `;
+      }).join('');
+      const nodes = GRAPH_NODES.map(n => {
+        const p = GRAPH_POS[n];
+        return `<circle cx="${p.x}" cy="${p.y}" r="17" fill="${n==='u'?'var(--primary)':'var(--card)'}" stroke="var(--primary)" stroke-width="2"/>
+                <text x="${p.x}" y="${p.y+4}" text-anchor="middle" font-size="12" font-weight="bold" fill="${n==='u'?'#fff':'var(--text)'}">${n.toUpperCase()}</text>`;
+      }).join('');
+      return `<svg viewBox="0 0 490 210" style="width:100%;max-width:520px;display:block;margin:0 auto;">${lines}${nodes}</svg>`;
+    }
+
+    function initDij() { state.dij = { ...genGraph(), ask: ['w', 'y', 'z'] }; renderDij(); }
+
+    function renderDij() {
+      const { weights, ask } = state.dij;
+      document.getElementById('workspace').innerHTML = `
+        <div class="card stack">
+          <div class="header-row">
+            <div><h2>[4/9] Ch 5.1: Dijkstra's Algorithm</h2><div class="muted">U düğümünden en kısa mesafe ve önceki düğümü <code>n,p</code> (örn: <code>6,x</code>) yaz.</div></div>
+            <button onclick="initDij()" class="btn">Yeni Ağ</button>
+          </div>
+          <div class="subcard">${renderGraphSvg(weights)}</div>
+          <div class="grid-3">
+            ${ask.map(n => `<div><label>Düğüm ${n.toUpperCase()} (<code>mesafe,önceki</code>):</label><input id="dij-${n}" type="text" placeholder="Örn: 5,x" class="mono" autocapitalize="none" /></div>`).join('')}
+          </div>
+          <div class="btn-row">
+            <button onclick="checkDij(false)" class="btn btn-primary">Kontrol Et</button>
+            <button onclick="checkDij(true)" class="btn">Adım Tablosunu Göster</button>
+          </div>
+          <div id="dij-feedback"></div>
+        </div>
+      `;
+    }
+
+    function checkDij(fill) {
+      const { dist, prev, steps, ask } = state.dij;
+      let allOk = true;
+      for (const n of ask) {
+        const exp = `${dist[n]},${prev[n]}`;
+        const el = document.getElementById(`dij-${n}`);
+        if (fill) el.value = exp;
+        const ok = el.value.replace(/\s+/g, '').toLowerCase() === exp;
+        el.style.borderColor = ok ? 'var(--success)' : 'var(--error)';
+        if (!ok) allOk = false;
+      }
+      if (allOk && !fill) markCompleted('dij');
+      const tbl = `<div class="table-wrap"><table><thead><tr><th>N'</th>${['v','w','x','y','z'].map(n=>`<th>${n.toUpperCase()}</th>`).join('')}</tr></thead><tbody>
+        ${steps.map(s=>`<tr class="mono"><td><b>${s.nPrime}</b></td>${['v','w','x','y','z'].map(n=>`<td>${s.snap[n]===Infinity?'∞':`${s.snap[n]},${s.prevSnap[n]}`}</td>`).join('')}</tr>`).join('')}
+      </tbody></table></div>`;
+      document.getElementById('dij-feedback').innerHTML = feedbackBox(allOk && !fill, 'Dijkstra Tablosu', tbl);
+    }
+
+    /* 5. DIJKSTRA ADVANCED */
+    function initDijAdv() {
+      const g = genGraph();
+      const tree = GRAPH_EDGES.filter(([a, b]) => g.prev[a] === b || g.prev[b] === a);
+      const nonTree = GRAPH_EDGES.filter(([a, b]) => g.prev[a] !== b && g.prev[b] !== a);
+      const e1 = Math.random() < 0.65 ? pick(tree) : pick(nonTree);
+      const e2 = pick(nonTree);
+      state.dijAdv = { ...g, e1, e2, hiddenMap: { [`${e1[0]}-${e1[1]}`]: '?1', [`${e2[0]}-${e2[1]}`]: '?2' } };
+      renderDijAdv();
+    }
+
+    function solveAdv(edge, dist, prev) {
+      const [a, b] = edge;
+      if (prev[a] === b || prev[b] === a) {
+        const d = Math.abs(dist[b] - dist[a]);
+        return { ans: String(d), why: `Tabloda Previous Node olarak kullanılmış! Maliyet = <code>|D(${b.toUpperCase()}) - D(${a.toUpperCase()})| = ${d}</code>.` };
+      }
+      return { ans: 'n/a', why: `Tablodaki Previous Node sütununda bu kenar hiç kullanılmamış → Kesin değeri bilinemez: <code>n/a</code>.` };
+    }
+
+    function renderDijAdv() {
+      const { weights, dist, prev, e1, e2, hiddenMap } = state.dijAdv;
+      const sorted = [...GRAPH_NODES].sort((a, b) => dist[a] - dist[b]);
+      document.getElementById('workspace').innerHTML = `
+        <div class="card stack">
+          <div class="header-row">
+            <div><h2>[5/9] Ch 5.2: Dijkstra Advanced</h2><div class="muted">Tabloya göre ?1 ve ?2 kenarlarının maliyetini (bilinemiyorsa <code>n/a</code>) yaz.</div></div>
+            <button onclick="initDijAdv()" class="btn">Yeni Soru</button>
+          </div>
+          <div class="subcard">${renderGraphSvg(weights, hiddenMap)}</div>
+          <div class="table-wrap subcard" style="padding:6px;">
+            <table><thead><tr><th>Node</th><th>Shortest Dist</th><th>Previous Node</th></tr></thead><tbody>
+              ${sorted.map(n=>`<tr class="mono"><td><b>${n.toUpperCase()}</b></td><td>${dist[n]}</td><td>${prev[n]==='n/a'?'n/a':prev[n].toUpperCase()}</td></tr>`).join('')}
+            </tbody></table>
+          </div>
+          <div class="grid-2">
+            <div><label>1. Kenar ?1 (${e1[0].toUpperCase()}–${e1[1].toUpperCase()}):</label><input id="da-1" type="text" placeholder="Sayı / n/a" class="mono" autocapitalize="none" /></div>
+            <div><label>2. Kenar ?2 (${e2[0].toUpperCase()}–${e2[1].toUpperCase()}):</label><input id="da-2" type="text" placeholder="Sayı / n/a" class="mono" autocapitalize="none" /></div>
+          </div>
+          <div class="btn-row">
+            <button onclick="checkDijAdv(false)" class="btn btn-primary">Kontrol Et</button>
+            <button onclick="checkDijAdv(true)" class="btn">Çözümü Göster</button>
+          </div>
+          <div id="da-feedback"></div>
+        </div>
+      `;
+    }
+
+    function checkDijAdv(fill) {
+      const { dist, prev, e1, e2 } = state.dijAdv;
+      const s1 = solveAdv(e1, dist, prev), s2 = solveAdv(e2, dist, prev);
+      const el1 = document.getElementById('da-1'), el2 = document.getElementById('da-2');
+      if (fill) { el1.value = s1.ans; el2.value = s2.ans; }
+      const ok1 = el1.value.trim().toLowerCase() === s1.ans, ok2 = el2.value.trim().toLowerCase() === s2.ans;
+      el1.style.borderColor = ok1 ? 'var(--success)' : 'var(--error)';
+      el2.style.borderColor = ok2 ? 'var(--success)' : 'var(--error)';
+      if (ok1 && ok2 && !fill) markCompleted('dij_adv');
+      document.getElementById('da-feedback').innerHTML = feedbackBox(ok1 && ok2 && !fill, `?1=${s1.ans}, ?2=${s2.ans}`, `<div>• <b>?1:</b> ${s1.why}</div><div>• <b>?2:</b> ${s2.why}</div>`);
+    }
+
+    /* 6. CRC */
+    function initCrc() {
+      const G = pick(['1001', '1011', '1101', '10011']);
+      let D = '1'; for (let i = 1; i < 8; i++) D += Math.random() < 0.5 ? '0' : '1';
+      state.crc = { D, G, r: G.length - 1 };
+      renderCrc();
+    }
+
+    function computeCrc(D, G) {
+      const r = G.length - 1, padded = D + '0'.repeat(r);
+      let w = padded.slice(0, G.length);
+      const steps = [];
+      for (let i = 0; i <= padded.length - G.length; i++) {
+        const sub = w[0] === '1' ? G : '0'.repeat(G.length);
+        let xr = '';
+        for (let j = 1; j < G.length; j++) xr += w[j] === sub[j] ? '0' : '1';
+        const nb = i + G.length < padded.length ? padded[i + G.length] : '';
+        steps.push({ indent: ' '.repeat(i), w, sub });
+        w = xr + nb;
+      }
+      return { padded, remainder: w, steps };
+    }
+
+    function renderCrc() {
+      const { D, G, r } = state.crc;
+      document.getElementById('workspace').innerHTML = `
+        <div class="card stack">
+          <div class="header-row">
+            <div><h2>[6/9] Ch 6.2: CRC Hesaplama</h2><div class="muted">D'nin sonuna ${r} sıfır ekleyip G ile XOR bölmesi yap.</div></div>
+            <button onclick="initCrc()" class="btn">Yeni Soru</button>
+          </div>
+          <div class="grid-3">
+            <div class="subcard"><div class="muted">Veri (D)</div><div class="mono" style="font-size:16px;font-weight:700;">${D}</div></div>
+            <div class="subcard"><div class="muted">Üreteç (G)</div><div class="mono" style="font-size:16px;font-weight:700;">${G}</div></div>
+            <div class="subcard"><div class="muted">CRC Uzunluğu</div><div class="mono" style="font-size:16px;font-weight:700;">r = ${r} bit</div></div>
+          </div>
+          <div><label>CRC Kalanı R (${r} bit olarak yaz):</label><input id="crc-in" type="text" placeholder="Örn: ${'0'.repeat(r-1)}1" class="mono" inputmode="numeric" /></div>
+          <div class="btn-row">
+            <button onclick="checkCrc(false)" class="btn btn-primary">Kontrol Et</button>
+            <button onclick="checkCrc(true)" class="btn">XOR Adımlarını Göster</button>
+          </div>
+          <div id="crc-feedback"></div>
+        </div>
+      `;
+    }
+
+    function checkCrc(fill) {
+      const { D, G, r } = state.crc;
+      const res = computeCrc(D, G);
+      const el = document.getElementById('crc-in');
+      if (fill) el.value = res.remainder;
+      const ok = el.value.trim() === res.remainder;
+      el.style.borderColor = ok ? 'var(--success)' : 'var(--error)';
+      if (ok && !fill) markCompleted('crc');
+      const lines = [`${res.padded} ÷ ${G}`, '-'.repeat(28)];
+      res.steps.forEach(s => { lines.push(`${s.indent}${s.w}`); lines.push(`${s.indent}${s.sub} XOR`); });
+      lines.push(`${' '.repeat(D.length)}${res.remainder} <-- R (${r} bit)`);
+      document.getElementById('crc-feedback').innerHTML = feedbackBox(ok && !fill, `R = ${res.remainder}`, `<pre class="mono">${lines.join('\n')}</pre>`);
+    }
+
+    /* 7. ALOHA */
+    function initAloha(keep) {
+      state.aloha = { proto: keep ? state.aloha.proto : 'Slotted', N: randInt(3, 6), p: pick([0.15, 0.2, 0.25, 0.3, 0.35]) };
+      renderAloha();
+    }
+
+    function renderAloha() {
+      const { proto, N, p } = state.aloha;
+      document.getElementById('workspace').innerHTML = `
+        <div class="card stack">
+          <div class="header-row">
+            <div><h2>[7/9] Ch 6.3: Aloha Verimlilik</h2><div class="muted"><b>N = ${N}</b> aktif düğüm, olasılık <b>p = ${p}</b> (2 ondalık basamağa yuvarla).</div></div>
+            <button onclick="initAloha(true)" class="btn">Yeni Soru</button>
+          </div>
+          <select onchange="state.aloha.proto=this.value; renderAloha();">
+            <option value="Slotted" ${proto==='Slotted'?'selected':''}>Slotted Aloha: N · p · (1-p)^(N-1)</option>
+            <option value="Pure" ${proto==='Pure'?'selected':''}>Pure Aloha: N · p · (1-p)^(2(N-1))</option>
+          </select>
+          <div class="grid-2">
+            <div><label>1. Belirli tek bir düğümün başarı olasılığı?</label><input id="al-1" type="text" placeholder="0.xx" class="mono" inputmode="decimal" /></div>
+            <div><label>2. Herhangi bir düğümün başarısı (Verimlilik)?</label><input id="al-2" type="text" placeholder="0.xx" class="mono" inputmode="decimal" /></div>
+          </div>
+          <div class="btn-row">
+            <button onclick="checkAloha(false)" class="btn btn-primary">Kontrol Et</button>
+            <button onclick="checkAloha(true)" class="btn">Çözümü Göster</button>
+          </div>
+          <div id="al-feedback"></div>
+        </div>
+      `;
+    }
+
+    function checkAloha(fill) {
+      const { proto, N, p } = state.aloha;
+      const exp = proto === 'Slotted' ? (N - 1) : 2 * (N - 1);
+      const single = p * Math.pow(1 - p, exp), anyN = N * single;
+      const el1 = document.getElementById('al-1'), el2 = document.getElementById('al-2');
+      if (fill) { el1.value = single.toFixed(2); el2.value = anyN.toFixed(2); }
+      const v1 = parseFloat(el1.value.replace(',', '.')), v2 = parseFloat(el2.value.replace(',', '.'));
+      const ok1 = !isNaN(v1) && Math.abs(v1 - single) <= 0.015;
+      const ok2 = !isNaN(v2) && Math.abs(v2 - anyN) <= 0.015;
+      el1.style.borderColor = ok1 ? 'var(--success)' : 'var(--error)';
+      el2.style.borderColor = ok2 ? 'var(--success)' : 'var(--error)';
+      if (ok1 && ok2 && !fill) markCompleted('aloha');
+      document.getElementById('al-feedback').innerHTML = feedbackBox(
+        ok1 && ok2 && !fill,
+        `${proto} Aloha`,
+        `<div>• Tek düğüm: <code>${p} × (1-${p})^${exp} = ${single.toFixed(4)} ≈ <b>${single.toFixed(2)}</b></code></div>
+         <div>• Toplam Verimlilik: <code>${N} × ${single.toFixed(4)} = ${anyN.toFixed(4)} ≈ <b>${anyN.toFixed(2)}</b></code></div>`
+      );
+    }
+
+    /* 8. COLLISIONS */
+    const COLL_SCENS = [
+      [{id:1,node:'A',t:0.3},{id:2,node:'B',t:0.4},{id:3,node:'C',t:0.9},{id:4,node:'A',t:2.2},{id:5,node:'B',t:2.7},{id:6,node:'C',t:4.1}],
+      [{id:1,node:'A',t:0.2},{id:2,node:'B',t:0.7},{id:3,node:'C',t:1.4},{id:4,node:'A',t:2.3},{id:5,node:'B',t:2.4},{id:6,node:'C',t:2.9}]
+    ];
+
+    function initColl(keep) {
+      const idx = ((state.coll?.idx ?? -1) + 1) % COLL_SCENS.length;
+      state.coll = { proto: keep ? state.coll.proto : 'CSMA-CD', idx, msgs: COLL_SCENS[idx] };
+      renderColl();
+    }
+
+    function solveColl(msgs, proto) {
+      const tau = 0.2;
+      const res = msgs.map(m => ({ ...m, status: '', reason: '' }));
+      if (proto === 'Aloha') {
+        res.forEach((r, i) => {
+          const col = res.some((x, j) => i !== j && Math.abs(r.t - x.t) < 1.0);
+          r.status = col ? 'collide' : 'success';
+          r.reason = col ? `[${r.t}, ${(r.t+1).toFixed(1)}] aralığı kesişti → Çarpıştı.` : `1 birim boyunca kesişen yok → Başarılı.`;
+        });
+      } else if (proto === 'Slotted-Aloha') {
+        res.forEach(r => r.slot = Math.ceil(r.t));
+        res.forEach(r => {
+          const same = res.filter(x => x.slot === r.slot);
+          r.status = same.length > 1 ? 'collide' : 'success';
+          r.reason = same.length > 1 ? `t=${r.slot} slot başında ${same.map(s=>'#'+s.id).join(', ')} aynı anda başladı → Çarpıştı.` : `t=${r.slot} slotunda tek başına gönderildi → Başarılı.`;
+        });
+      } else {
+        const isCD = proto === 'CSMA-CD';
+        let active = [];
+        res.forEach(m => {
+          if (active.some(tx => m.t >= tx.start + tau && m.t < tx.end)) {
+            m.status = 'defer';
+            m.reason = `Kanalı dinledi, devam eden iletimi duyup MEŞGUL algıladı (bekledi).`;
+          } else {
+            const ov = active.filter(tx => m.t < tx.end && m.t < tx.start + tau);
+            if (ov.length > 0) {
+              m.status = 'collide';
+              const ab = +(m.t + tau).toFixed(1);
+              const end = isCD ? ab : +(m.t + 1).toFixed(1);
+              ov.forEach(tx => {
+                tx.ref.status = 'collide';
+                if (isCD) { tx.end = ab; tx.ref.reason = `τ=0.2 içinde #${m.id} de girince çarpıştı ve t=${ab}'da kesildi!`; }
+                else tx.ref.reason = `τ=0.2 içinde #${m.id} de girince çarpıştı (t=${tx.end}'e kadar sürdü).`;
+              });
+              m.reason = isCD ? `Henüz sinyali duymadan gönderdi, çarpıştı ve CSMA/CD ile t=${ab}'da kesildi!` : `Sinyali duymadan gönderdi ve çarpıştı (CSMA kesmez).`;
+              active.push({ start: m.t, end, ref: m });
+            } else {
+              m.status = 'success';
+              m.reason = `Kanal boştu, [${m.t}, ${(m.t+1).toFixed(1)}] aralığında başarıyla iletildi.`;
+              active.push({ start: m.t, end: +(m.t + 1).toFixed(1), ref: m });
+            }
+          }
+        });
+      }
+      return res;
+    }
+
+    function renderColl() {
+      const { proto, msgs } = state.coll;
+      document.getElementById('workspace').innerHTML = `
+        <div class="card stack">
+          <div class="header-row">
+            <div><h2>[8/9] Ch 6.4: Collisions</h2><div class="muted">İletim süresi = 1.0 birim (CSMA / CSMA-CD yayılım gecikmesi τ = 0.2).</div></div>
+            <button onclick="initColl(true)" class="btn">Senaryo Değiştir</button>
+          </div>
+          <select onchange="state.coll.proto=this.value; renderColl();">
+            <option value="CSMA-CD" ${proto==='CSMA-CD'?'selected':''}>CSMA/CD (Çarpışmayı Anında Keser)</option>
+            <option value="CSMA" ${proto==='CSMA'?'selected':''}>CSMA (Önce Dinler, Çarpışmayı Kesmez)</option>
+            <option value="Slotted-Aloha" ${proto==='Slotted-Aloha'?'selected':''}>Slotted Aloha</option>
+            <option value="Aloha" ${proto==='Aloha'?'selected':''}>Pure Aloha</option>
+          </select>
+          <div class="grid-2">
+            ${msgs.map(m => `
+              <div class="subcard">
+                <div style="display:flex;justify-content:space-between;margin-bottom:6px;" class="mono"><b>Mesaj #${m.id} (Node ${m.node})</b><span>t = ${m.t}</span></div>
+                <select id="col-${m.id}">
+                  <option value="">-- Seç --</option>
+                  <option value="success">Başarılı (Success)</option>
+                  <option value="collide">Çarpışır (Collision)</option>
+                  <option value="defer">Meşgul - Bekler (Defer)</option>
+                </select>
+              </div>
+            `).join('')}
+          </div>
+          <div class="btn-row">
+            <button onclick="checkColl(false)" class="btn btn-primary">Kontrol Et</button>
+            <button onclick="checkColl(true)" class="btn">Açıklamayı Göster</button>
+          </div>
+          <div id="col-feedback"></div>
+        </div>
+      `;
+    }
+
+    function checkColl(fill) {
+      const res = solveColl(state.coll.msgs, state.coll.proto);
+      let allOk = true;
+      res.forEach(r => {
+        const el = document.getElementById(`col-${r.id}`);
+        if (fill) el.value = r.status;
+        const ok = el.value === r.status;
+        el.style.borderColor = ok ? 'var(--success)' : 'var(--error)';
+        if (!ok) allOk = false;
+      });
+      if (allOk && !fill) markCompleted('coll');
+      const m = { success: '✅ Başarılı', collide: '💥 Çarpıştı', defer: '⏸️ Meşgul' };
+      document.getElementById('col-feedback').innerHTML = feedbackBox(
+        allOk && !fill,
+        state.coll.proto,
+        res.map(r => `<div>• <b>#${r.id} (t=${r.t}) ${m[r.status]}:</b> ${r.reason}</div>`).join('')
+      );
+    }
+
+    /* 9. SELECTIVE REPEAT & SELECTIVE TCP */
+    function initSr() {
+      state.sr = { simProto: 'SR', dropped: new Set([2]), k: pick([3, 4]), lostPkt: pick([1, 2]), tcpLostSeq: pick([200, 300]) };
+      renderSr();
+    }
+
+    function toggleDrop(p) {
+      if (state.sr.dropped.has(p)) state.sr.dropped.delete(p); else state.sr.dropped.add(p);
+      renderSr();
+    }
+
+    function buildSim(proto, dropped) {
+      const N = 4, evs = [], buf = new Set();
+      let rcvBase = 0;
+      for (let p = 0; p < 6; p++) {
+        if (p >= N && proto === 'GBN' && dropped.size > 0 && Math.min(...dropped) < p - 1) break;
+        if (dropped.has(p)) {
+          evs.push({ p, lost: true, note: `Pkt ${p} yolda KAYBOLDU!` });
+        } else if (proto === 'SR') {
+          if (p === rcvBase) {
+            rcvBase++; while (buf.has(rcvBase)) { buf.delete(rcvBase); rcvBase++; }
+            evs.push({ p, ack: `ACK ${p}`, note: `Sırayla geldi → Bireysel ACK ${p}. Pencere rcv_base=${rcvBase} oldu.` });
+          } else if (p > rcvBase && p < rcvBase + N) {
+            buf.add(p);
+            evs.push({ p, ack: `ACK ${p}`, buf: true, note: `Sırasız geldi → TAMPONA (Buffer: {${Array.from(buf).join(',')}}) alındı ve bireysel ACK ${p} yollandı! (rcv_base=${rcvBase} sabit)` });
+          }
+        } else {
+          if (p === rcvBase) { rcvBase++; evs.push({ p, ack: `ACK ${p}`, note: `Sırayla geldi → Kümülatif ACK ${p}.` }); }
+          else evs.push({ p, ack: rcvBase===0?'YOK':`ACK ${rcvBase-1}`, note: `GBN: Sırasız olduğu için ÇÖPE ATILDI! Eski ACK tekrarlandı.` });
+        }
+      }
+      if (dropped.size > 0) {
+        if (proto === 'SR') {
+          Array.from(dropped).sort((a,b)=>a-b).forEach(lp => {
+            buf.add(lp); while (buf.has(rcvBase)) { buf.delete(rcvBase); rcvBase++; }
+            evs.push({ p: lp, retrans: true, ack: `ACK ${lp}`, note: `⏰ TIMEOUT: Yalnızca kayıp Pkt ${lp} tekrar gönderildi! Tampondakilerle birleşip pencere [${rcvBase}..${rcvBase+N-1}] aralığına ZIPLADI!` });
+          });
+        } else {
+          const fl = Math.min(...dropped);
+          evs.push({ p: `${fl}..5`, retrans: true, ack: `ACK ${fl}..5`, note: `⏰ TIMEOUT: Go-Back-N Pkt ${fl}'den itibaren TÜM PENCEREYİ baştan gönderdi!` });
+        }
+      }
+      return evs;
+    }
+
+    function renderSr() {
+      const { simProto, dropped, k, lostPkt, tcpLostSeq } = state.sr;
+      const evs = buildSim(simProto, dropped);
+      document.getElementById('workspace').innerHTML = `
+        <div class="card stack">
+          <div class="header-row">
+            <div><h2>[9/9] Sınav Özel: Selective Repeat Simülatörü</h2><div class="muted">Kaybolacak paketlere dokun ve SR ile GBN farkını canlı incele.</div></div>
+          </div>
+          <div style="display:flex;gap:8px;">
+            <button onclick="state.sr.simProto='SR';renderSr();" class="btn ${simProto==='SR'?'btn-primary':''}" style="flex:1">Selective Repeat</button>
+            <button onclick="state.sr.simProto='GBN';renderSr();" class="btn ${simProto==='GBN'?'btn-primary':''}" style="flex:1">Go-Back-N</button>
+          </div>
+          <div style="display:flex;flex-wrap:wrap;gap:6px;">
+            ${[0,1,2,3,4].map(p => `<button onclick="toggleDrop(${p})" class="pill-toggle mono ${dropped.has(p)?'dropped':''}">Pkt ${p} ${dropped.has(p)?'❌':'✓'}</button>`).join('')}
+          </div>
+          <div class="stack" style="gap:7px;">
+            ${evs.map((e, i) => `
+              <div class="subcard" style="border-left: 4px solid ${e.lost?'var(--error)':(e.retrans?'var(--primary)':(e.buf?'var(--warning)':'var(--success)'))}">
+                <div style="display:flex;justify-content:space-between;gap:8px;"><b class="mono">[${i+1}] Pkt ${e.p}</b>${e.ack?`<code class="mono">← ${e.ack}</code>`:''}</div>
+                <div style="font-size:13px;margin-top:3px;">${e.note}</div>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+
+        <div class="card stack">
+          <div class="header-row">
+            <div><h3>📝 Sınav Sorusu Provası (SR &amp; Selective TCP)</h3></div>
+            <button onclick="initSr()" class="btn">Yeni Sınav Sorusu</button>
+          </div>
+          <div class="tip-box">
+            <div><b>Senaryo A (SR):</b> <code>k = ${k} bit</code> sıra no, <code>N = 4</code> pencere. <code>Pkt 0,1,2,3</code> yollandı, yalnız <b>Pkt ${lostPkt} kayboldu</b>.</div>
+            <div><b>Senaryo B (TCP SACK):</b> 100'er byte'lık <code>Seq=100, 200, 300, 400</code> yollandı, yalnız <b>Seq=${tcpLostSeq} kayboldu</b>.</div>
+          </div>
+          <div class="grid-2">
+            <div><label>1. k=${k} bit için SR maksimum pencere boyutu (W_max)?</label><input id="sr-1" type="text" class="mono" inputmode="numeric" /></div>
+            <div><label>2. [SR] Pkt 3 ulaştığında alıcı hangi ACK numarasını yollar?</label><input id="sr-2" type="text" class="mono" inputmode="numeric" /></div>
+            <div><label>3. [SR] Timeout öncesi send_base hangi numarada bekler?</label><input id="sr-3" type="text" class="mono" inputmode="numeric" /></div>
+            <div><label>4. [SR] Timeout olunca toplam KAÇ paket tekrar gönderilir?</label><input id="sr-4" type="text" class="mono" inputmode="numeric" /></div>
+          </div>
+          <div>
+            <label>5. [TCP SACK] Seq=400 varınca gönderilen <code>ACK,SACK_aralığı</code> nedir? (Örn: <code>200,300-500</code>)</label>
+            <input id="sr-5" type="text" placeholder="200,300-500" class="mono" autocapitalize="none" />
+          </div>
+          <div class="btn-row">
+            <button onclick="checkSr(false)" class="btn btn-primary">Kontrol Et</button>
+            <button onclick="checkSr(true)" class="btn">Çözümü Göster</button>
+          </div>
+          <div id="sr-feedback"></div>
+        </div>
+      `;
+    }
+
+    function checkSr(fill) {
+      const { k, lostPkt, tcpLostSeq } = state.sr;
+      const sackStart = tcpLostSeq + 100;
+      const ans = [String(1 << (k - 1)), '3', String(lostPkt), '1', `${tcpLostSeq},${sackStart}-500`];
+      let allOk = true;
+      ans.forEach((a, i) => {
+        const el = document.getElementById(`sr-${i + 1}`);
+        if (fill) el.value = a;
+        const ok = el.value.replace(/\s+/g, '').toLowerCase() === a.toLowerCase();
+        el.style.borderColor = ok ? 'var(--success)' : 'var(--error)';
+        if (!ok) allOk = false;
+      });
+      if (allOk && !fill) markCompleted('sr');
+      document.getElementById('sr-feedback').innerHTML = feedbackBox(
+        allOk && !fill,
+        'Sınav Anahtarı',
+        `<div>• <b>1) W_max = ${ans[0]}:</b> SR'de pencere boyutu sıra numarası uzayının en fazla yarısıdır: <code>2^(${k}-1) = ${ans[0]}</code>.</div>
+         <div>• <b>2) ACK 3:</b> SR sırasız Pkt 3'ü tampona alır ve bireysel <code>ACK 3</code> gönderir.</div>
+         <div>• <b>3) send_base = ${lostPkt}:</b> Kayıp paket onaylanana kadar pencere tabanı ilerleyemez.</div>
+         <div>• <b>4) 1 paket:</b> Sadece kaybolan <code>Pkt ${lostPkt}</code> tekrar gönderilir.</div>
+         <div>• <b>5) ${ans[4]}:</b> İlk eksik byte <code>${tcpLostSeq}</code> (Kümülatif ACK), tamponlanan aralık <code>${sackStart}-500</code> (SACK).</div>`
+      );
+    }
+
+    updateBadge();
+    renderTabs();
+    initModule('sched');
+  </script>
+</body>
+</html>
